@@ -1,3 +1,5 @@
+import { checkPasscode } from '../shared/passcode.js';
+
 // 棲共生 · 參考文獻真實性查核（Netlify Edge Function / Deno）
 // 目的：報告產出後，逐筆確認參考文獻「真的存在」且「DOI／網址確實指向所引用的著作」。
 // 學術嚴謹度的底線：捏造的文獻絕不可判為「已查證」；無法確定時寧可判「需人工查證」。
@@ -77,6 +79,7 @@ const MSG = {
   rate_limited_req: ['查證請求過於頻繁，請稍後再試', 'Too many verification requests; please try again shortly'],
   passcode_required: ['需要通行碼', 'Passcode required'],
   passcode_invalid: ['通行碼不正確', 'Incorrect passcode'],
+  passcode_expired: ['通行碼已過期', 'This passcode has expired'],
   no_refs: ['沒有要查核的參考文獻（refs 應為非空陣列）', 'No references to check (refs must be a non-empty array)'],
   too_many_refs: ['參考文獻過多（{n} 筆，上限 {max} 筆）', 'Too many references ({n}; the limit is {max})'],
   bad_ref: ['第 {i} 筆參考文獻格式錯誤：{why}', 'Reference #{i} is malformed: {why}'],
@@ -2712,10 +2715,9 @@ export default async (request, context) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error: msg('zh', 'bad_body'), code: 'BAD_BODY' });
   const L = body.lang === 'en' ? 'en' : 'zh';
 
-  // ── 通行碼驗證（與 analyze 相同；非字串一律視為未提供）──
-  const given = typeof body.passcode === 'string' ? body.passcode.trim() : '';
-  if (!given) return json(401, { error: msg(L, 'passcode_required'), code: 'PASSCODE_REQUIRED' });
-  if (given !== PASSCODE) return json(401, { error: msg(L, 'passcode_invalid'), code: 'PASSCODE_INVALID' });
+  // ── 通行碼驗證（與 analyze 相同：主通行碼，或 QI_GUEST_PASSCODES 裡尚未過期的來賓通行碼；非字串一律視為未提供）──
+  const pc = checkPasscode(body.passcode, PASSCODE, Deno.env.get('QI_GUEST_PASSCODES'));
+  if (!pc.ok) return json(401, { error: msg(L, pc.code.toLowerCase()), code: pc.code, ...(pc.expires ? { expires: pc.expires } : {}) });
 
   // 來源摘要（供引用句與摘要比對）：與文獻查證共用安全連線、預算與通行碼
   if (body.mode === 'abstract') return abstractMode(body, L, request);

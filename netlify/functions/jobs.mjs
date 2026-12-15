@@ -14,6 +14,7 @@
 
 import { getCatalog } from '../shared/model-catalog.js';
 import { MAX_PROMPT_CHARS } from '../shared/analyze-config.js';
+import { checkPasscode, PASSCODE_ERROR_ZH } from '../shared/passcode.js';
 import { openStore, newJobId, JOB_ID_RE, metaKey, promptKey, chunkKey, jobSecret, cleanupOldJobs, json } from '../shared/jobs-store.js';
 
 const MAX_WAIT_S = 15;          // 長輪詢上限（Function 同步上限 26 秒，留餘裕給讀 Blobs）
@@ -44,9 +45,8 @@ export function makeHandler(deps = {}) {
       try { body = await request.json(); } catch (_) { return json(400, { error: '請求格式錯誤（非合法 JSON）' }); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error: '請求格式錯誤（應為 JSON 物件）' });
       if (PASSCODE) {
-        const given = typeof body.passcode === 'string' ? body.passcode.trim() : '';
-        if (!given) return json(401, { error: '需要通行碼', code: 'PASSCODE_REQUIRED' });
-        if (given !== PASSCODE) return json(401, { error: '通行碼不正確', code: 'PASSCODE_INVALID' });
+        const pc = checkPasscode(body.passcode, PASSCODE, env.QI_GUEST_PASSCODES, now().getTime());
+        if (!pc.ok) return json(401, { error: PASSCODE_ERROR_ZH[pc.code], code: pc.code, ...(pc.expires ? { expires: pc.expires } : {}) });
       }
       const prompt = typeof body.prompt === 'string' ? body.prompt : '';
       if (!prompt.trim()) return json(400, { error: '提示詞為空' });

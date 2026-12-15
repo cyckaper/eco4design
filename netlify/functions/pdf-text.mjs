@@ -1,3 +1,5 @@
+import { checkPasscode } from '../shared/passcode.js';
+
 // 棲共生 · PDF 內文抽取（Netlify Function / Node）
 //
 // 為什麼不放 Edge Function：
@@ -15,7 +17,7 @@
 // 請求（POST JSON）：{ passcode, url }
 // 回應：{ kind: 'page', text, src } 或 { none: <原因代碼> }
 //
-// 環境變數：QI_PASSCODE（必填，與 analyze／verify 共用；未設定時本端點不開放）
+// 環境變數：QI_PASSCODE（必填，與 analyze／verify 共用；未設定時本端點不開放）、QI_GUEST_PASSCODES（選填，有期限的來賓通行碼）
 
 const MAX_BYTES = 12 * 1024 * 1024;     // 下載上限：政府報告動輒數 MB，但不接受無上限
 const FETCH_TIMEOUT_MS = 20000;
@@ -156,9 +158,8 @@ export default async (request) => {
   try { body = await request.json(); } catch (_) { return json(400, { none: 'bad_json' }); }
   if (!body || typeof body !== 'object') return json(400, { none: 'bad_body' });
 
-  const given = typeof body.passcode === 'string' ? body.passcode.trim() : '';
-  if (!given) return json(401, { none: 'passcode_required' });
-  if (given !== PASSCODE) return json(401, { none: 'passcode_invalid' });
+  const pc = checkPasscode(body.passcode, PASSCODE, process.env.QI_GUEST_PASSCODES);
+  if (!pc.ok) return json(401, { none: pc.code.toLowerCase() });
 
   const url = typeof body.url === 'string' ? body.url.trim() : '';
   const bad = badUrl(url);

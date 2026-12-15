@@ -574,7 +574,7 @@
       <button type="button" id="langZh" class="lang-btn active">中文</button>
       <button type="button" id="langEn" class="lang-btn">EN</button>
     </div>
-    <div class="tag">🌿 Qi-Coexistence Workflow · <span class="app-version">v1.35</span></div>
+    <div class="tag">🌿 Qi-Coexistence Workflow · <span class="app-version">v1.36</span></div>
     <h1 class="title">棲<span class="dot">·</span>共生</h1>
     <p class="subtitle">
       生態基地分析工作流工具——選擇位置、設定焦點物種與基地條件，自動生成結構化提示詞送入 Claude 進行完整的生態共存設計分析。
@@ -1009,7 +1009,7 @@
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link" id="feedbackBtn">💬 提供回饋</button>
       <span class="footer-sep">·</span>
-      <span class="footer-version app-version">v1.35</span>
+      <span class="footer-version app-version">v1.36</span>
     </div>
     <div class="footer-text">
       棲共生 Qi-Coexistence · 景觀生態設計工作流 ·
@@ -5389,10 +5389,14 @@ ${a}
       if (LANG === 'en') {
         errMsg = (serverCode === 'PASSCODE_REQUIRED')
           ? 'Passcode required\n\nEnter the passcode provided by your instructor in the "🔑 PASSCODE" field above.'
+          : (serverCode === 'PASSCODE_EXPIRED')
+          ? 'This passcode has expired\n\nIt was issued for a limited period. Please ask whoever gave it to you for a new one.'
           : 'Incorrect passcode\n\nCheck the passcode (including capitalisation and stray spaces), or confirm it with your instructor.';
       } else {
         errMsg = (serverCode === 'PASSCODE_REQUIRED')
           ? '需要通行碼\n\n請在上方「🔑 通行碼」欄位輸入授課教師提供的通行碼。'
+          : (serverCode === 'PASSCODE_EXPIRED')
+          ? '通行碼已過期\n\n這組通行碼有使用期限，現在已經過期。請向提供通行碼的人索取新的通行碼。'
           : '通行碼不正確\n\n請確認通行碼是否正確（注意大小寫與前後空白），或向授課教師確認。';
       }
     } else if (status === 529) {
@@ -7841,6 +7845,9 @@ table.hx-key{width:100%;table-layout:fixed;border-collapse:collapse;font-family:
   }
   function verifyFailureMessage(f) {
     if (f.kind === 'http') {
+      if (f.status === 401 && f.code === 'PASSCODE_EXPIRED') return LANG === 'en'
+        ? '🔒 This passcode has expired, so the references could not be verified. Ask whoever gave it to you for a new one. The report itself is unaffected.'
+        : '🔒 通行碼已過期，無法查證文獻：請向提供通行碼的人索取新的通行碼。報告內容不受影響。';
       if (f.status === 401) return f.code === 'PASSCODE_INVALID'
         ? t('🔒 通行碼不正確，無法查證文獻：請確認通行碼（注意大小寫與前後空白）後，再按「🔎 查證文獻」。報告內容不受影響。')
         : t('🔒 查證需要通行碼：請在上方「🔑 通行碼」欄位輸入授課教師提供的通行碼，再按「🔎 查證文獻」。報告內容不受影響。');

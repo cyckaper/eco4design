@@ -9,6 +9,7 @@ import { getCatalog, parseModelId, supportsEffort } from '../shared/model-catalo
 import { relay } from '../shared/sse-relay.js';
 // 模型工具、token 上限、推理強度、提示快取：與背景工作路徑（functions/analyze-bg.mjs）共用同一份設定
 import { ANTHROPIC_URL, MAX_PROMPT_CHARS, MAX_TOKENS, EFFORT, PROMPT_CACHE, webTools, analyzeMaxTokens, thinksByDefault } from '../shared/analyze-config.js';
+import { checkPasscode, PASSCODE_ERROR_ZH } from '../shared/passcode.js';
 
 // 可用模型不寫死：只允許模型目錄（../shared/model-catalog.js）中各系列最新一版，
 // 避免有人改前端送出昂貴或未預期的模型；未指定或不在目錄中 → 用建議模型
@@ -107,13 +108,11 @@ export default async (request, context) => {
   }
 
   // ── 通行碼驗證（唯一能區分「授權使用者」與「路過機器人」的機制）──
+  //    主通行碼之外，QI_GUEST_PASSCODES 可另設有期限的來賓通行碼（shared/passcode.js）；非字串一律視為未提供
   if (PASSCODE) {
-    const given = typeof body.passcode === 'string' ? body.passcode.trim() : '';   // 非字串（物件等）一律視為未提供，避免 String() 拋出例外
-    if (!given) {
-      return json(401, { error: '需要通行碼', code: 'PASSCODE_REQUIRED' });
-    }
-    if (given !== PASSCODE) {
-      return json(401, { error: '通行碼不正確', code: 'PASSCODE_INVALID' });
+    const pc = checkPasscode(body.passcode, PASSCODE, Deno.env.get('QI_GUEST_PASSCODES'));
+    if (!pc.ok) {
+      return json(401, { error: PASSCODE_ERROR_ZH[pc.code], code: pc.code, ...(pc.expires ? { expires: pc.expires } : {}) });
     }
   }
 

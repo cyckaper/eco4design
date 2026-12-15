@@ -60,6 +60,25 @@ const catalogResponse = () => new Response(JSON.stringify({ data: [
   check('建立：沒有通行碼 → 401 PASSCODE_REQUIRED', r.status === 401 && (await r.json()).code === 'PASSCODE_REQUIRED', r.status);
   r = await post({ prompt: 'x', passcode: 'wrong' });
   check('建立：通行碼錯 → 401 PASSCODE_INVALID', r.status === 401 && (await r.json()).code === 'PASSCODE_INVALID', r.status);
+  // 有期限的來賓通行碼（QI_GUEST_PASSCODES）：到期日當天臺灣時間結束前有效
+  {
+    const GENV = { ...ENV, QI_GUEST_PASSCODES: 'review-2027-abcd@2027-07-31, short@2027-07-31, no-date-code' };
+    // 自己的假 fetch：不把這一段的呼叫記進上面的 calls（下面還要驗證 calls 只有一筆）
+    const guestFetch = async url => (String(url).includes('api.anthropic.com/v1/models') ? catalogResponse() : new Response(null, { status: 202 }));
+    const at = iso => makeHandler({ store: memoryStore(), fetch: guestFetch, env: GENV, now: () => new Date(iso) });
+    const send = (h, passcode) => h(new Request('https://site.test/api/jobs', { method: 'POST', body: JSON.stringify({ prompt: '請分析', passcode }), headers: { 'content-type': 'application/json' } }), {});
+    let g = await send(at('2027-07-31T15:59:59Z'), 'review-2027-abcd');   // 臺灣時間 7/31 23:59:59
+    check('來賓通行碼：到期日最後一秒 → 202', g.status === 202, g.status);
+    g = await send(at('2027-07-31T16:00:00Z'), 'review-2027-abcd');       // 臺灣時間 8/1 00:00:00
+    let gj = await g.json();
+    check('來賓通行碼：過期 → 401 PASSCODE_EXPIRED（附到期日）', g.status === 401 && gj.code === 'PASSCODE_EXPIRED' && gj.expires === '2027-07-31', g.status + ' ' + JSON.stringify(gj));
+    g = await send(at('2027-01-01T00:00:00Z'), 'test-pass');
+    check('來賓通行碼：設了之後主通行碼照常 → 202', g.status === 202, g.status);
+    g = await send(at('2027-01-01T00:00:00Z'), 'short');
+    check('來賓通行碼：短於 8 個字的項目不放行 → 401 PASSCODE_INVALID', g.status === 401 && (await g.json()).code === 'PASSCODE_INVALID', g.status);
+    g = await send(at('2027-01-01T00:00:00Z'), 'no-date-code');
+    check('來賓通行碼：沒有到期日的項目不放行 → 401 PASSCODE_INVALID', g.status === 401 && (await g.json()).code === 'PASSCODE_INVALID', g.status);
+  }
   r = await post({ prompt: 'x'.repeat(MAX_PROMPT_CHARS + 1), passcode: 'test-pass' });
   check('建立：提示詞過長 → 413', r.status === 413, r.status);
   r = await post({ prompt: '   ', passcode: 'test-pass' });

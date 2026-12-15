@@ -48,6 +48,7 @@
 
 # Claude API 代理（金鑰存於環境變數，瀏覽器看不到）
 # 需在 Netlify Dashboard 設定環境變數：ANTHROPIC_API_KEY、QI_PASSCODE
+# 選填 QI_GUEST_PASSCODES：有期限的來賓通行碼（通行碼@YYYY-MM-DD，逗號分開），見 SETUP.md
 [[edge_functions]]
   path = "/api/analyze"
   function = "analyze"
