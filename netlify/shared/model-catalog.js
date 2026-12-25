@@ -15,21 +15,22 @@ const FAMILIES = ['sonnet', 'opus', 'haiku'];   // 顯示順序：建議（Sonne
 
 // 備援清單：Models API 無法使用時
 const FALLBACK = [
-  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
-  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
-  { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5' },
+  { id: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6' },
+  { id: 'claude-opus-5-6', name: 'Claude Opus 5.6' },
+  { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' },
 ];
 
-// 每百萬 tokens 的美元單價（Models API 不提供價格）。未列出的新模型沿用同系列最新一筆的價格，並標示為估計。
+// 每百萬 tokens 的美元單價（Models API 不提供價格；2026-12-25 對照官方價目）。未列出的新模型沿用同系列最新一筆的價格，並標示為估計。
+// Haiku 5.5 刻意不列：它分兩段計價（提示 10 萬 tokens 以內 0.10／0.50，超過是 0.50／2.50），用系列價 0.10／0.50 並標示估計。
 const PRICES = {
-  'claude-opus-5-5': [4, 20], 'claude-opus-5': [5, 25], 'claude-opus-4-8': [5, 25], 'claude-opus-4-7': [5, 25], 'claude-opus-4-6': [5, 25],
-  'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'claude-sonnet-4-6': [3, 15],
+  'claude-opus-5-6': [4, 20], 'claude-opus-5-5': [4, 20], 'claude-opus-5': [5, 25], 'claude-opus-4-8': [5, 25], 'claude-opus-4-7': [5, 25], 'claude-opus-4-6': [5, 25],
+  'claude-sonnet-5-6': [2, 10], 'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'claude-sonnet-4-6': [3, 15],
   'claude-haiku-4-5': [1, 5],
 };
-const FAMILY_PRICE = { opus: [4, 20], sonnet: [2, 10], haiku: [1, 5] };
+const FAMILY_PRICE = { opus: [4, 20], sonnet: [2, 10], haiku: [0.1, 0.5] };
 // 讀提示快取的價格是輸入單價的幾倍（analyze.js 的分析會開快取；寫入 5 分鐘快取一律是 1.25 倍）。
-// Sonnet 5.5／Opus 5.5 是 0.05 倍，其他模型 0.1 倍；未列出的新模型用 0.1（寧可把費用估高）
-const CACHE_READ_X = { 'claude-opus-5-5': 0.05, 'claude-sonnet-5-5': 0.05 };
+// Sonnet／Opus 5.5、5.6 是 0.05 倍，其他模型 0.1 倍；未列出的新模型用 0.1（寧可把費用估高）
+const CACHE_READ_X = { 'claude-opus-5-6': 0.05, 'claude-sonnet-5-6': 0.05, 'claude-opus-5-5': 0.05, 'claude-sonnet-5-5': 0.05 };
 
 // 解析模型 ID：claude-<系列>-<主版>[-<次版>][-<日期>]
 export function parseModelId(id) {
@@ -61,10 +62,10 @@ export function supportsDynamicTools(id) {
   const p = parseModelId(id);
   return !!p && (p.family === 'opus' || p.family === 'sonnet') && (p.major > 4 || (p.major === 4 && p.minor >= 6));
 }
-// 預設開啟思考（adaptive）的模型：思考 token 計入 max_tokens，需要較大的上限
+// 預設開啟思考（adaptive）的模型：思考 token 計入 max_tokens，需要較大的上限。第 5 代起三個系列都是（Haiku 從 5.5 開始）
 export function thinksByDefault(id) {
   const p = parseModelId(id);
-  return !!p && p.family !== 'haiku' && p.major >= 5;
+  return !!p && p.major >= 5;
 }
 
 function build(list, source) {

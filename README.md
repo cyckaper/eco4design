@@ -182,7 +182,7 @@ Anthropic 推出新版時自動跟上，舊版的偏好設定也會自動改用�
 | `QI_PASSCODE` | 課程通行碼；未設定則分析不驗證（等同對外開放），查證與排除改寫則不提供 |
 | `QI_GUEST_PASSCODES`（選填） | 有期限的來賓通行碼（審查委員、工作坊學員）：`通行碼@到期日`，多組以逗號或換行分開，例如 `review-xxxx@2027-07-31`。到期日當天（臺灣時間）結束後自動失效；每組至少 8 個字。只在設了 `QI_PASSCODE` 時有效，主通行碼不受影響 |
 | `VERIFY_MAILTO`（選填） | Crossref／OpenAlex 的聯絡信箱，可提高文獻查證的查詢額度 |
-| `RECOMMENDED_MODEL`（選填） | 指定建議模型（例如 `claude-opus-5-5`）；須是目前可用的模型，否則沿用預設（最新的 Sonnet） |
+| `RECOMMENDED_MODEL`（選填） | 指定建議模型（例如 `claude-opus-5-6`）；須是目前可用的模型，否則沿用預設（最新的 Sonnet） |
 
 詳見 `SETUP.md`。
 

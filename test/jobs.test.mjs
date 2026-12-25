@@ -85,10 +85,10 @@ const catalogResponse = () => new Response(JSON.stringify({ data: [
   check('建立：空提示詞 → 400', r.status === 400, r.status);
   r = await post({ prompt: '請分析這個基地', passcode: 'test-pass', model: 'claude-opus-9-9', lang: 'zh' });
   const j = await r.json();
-  check('建立成功：202、工作編號格式 yyyymmdd-24hex、模型不在目錄 → 用建議模型', r.status === 202 && /^\d{8}-[0-9a-f]{24}$/.test(j.job) && j.model === 'claude-sonnet-5-5', JSON.stringify(j));
+  check('建立成功：202、工作編號格式 yyyymmdd-24hex、模型不在目錄 → 用建議模型', r.status === 202 && /^\d{8}-[0-9a-f]{24}$/.test(j.job) && j.model === 'claude-sonnet-5-6', JSON.stringify(j));
   const meta = await store.get(metaKey(j.job), { type: 'json' });
   const prompt = await store.get(promptKey(j.job), { type: 'text' });
-  check('建立成功：meta queued、提示詞存進 Blobs', meta && meta.status === 'queued' && meta.model === 'claude-sonnet-5-5' && meta.chunks === 0 && prompt === '請分析這個基地', JSON.stringify(meta));
+  check('建立成功：meta queued、提示詞存進 Blobs', meta && meta.status === 'queued' && meta.model === 'claude-sonnet-5-6' && meta.chunks === 0 && prompt === '請分析這個基地', JSON.stringify(meta));
   check('建立成功：呼叫了背景 Function，帶密鑰與工作編號', calls.length === 1 && calls[0].url === 'https://site.test/api/analyze-bg' && calls[0].headers['x-job-secret'] === SECRET && calls[0].body.id === j.job, JSON.stringify(calls));
   // 背景 Function 叫不起來 → 502，meta failed
   const handler2 = makeHandler({ store, env: ENV, fetch: async u => String(u).includes('/v1/models') ? catalogResponse() : new Response('nope', { status: 500 }) });

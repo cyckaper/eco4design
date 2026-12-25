@@ -72,7 +72,7 @@ globalThis.fetch = async (url, init = {}) => {
 };
 
 const { default: handler } = await import('../netlify/edge-functions/analyze.js');
-const { priceOf } = await import('../netlify/shared/model-catalog.js');
+const { priceOf, thinksByDefault } = await import('../netlify/shared/model-catalog.js');
 
 const call = async body => {
   const res = await handler(new Request('http://localhost/api/analyze', {
@@ -161,6 +161,16 @@ const hasCacheAnywhere = b => JSON.stringify(b).includes('cache_control');
 {
   check('目錄：Sonnet 5.5 讀快取 0.05 倍', priceOf('claude-sonnet-5-5').crx === 0.05, JSON.stringify(priceOf('claude-sonnet-5-5')));
   check('目錄：Opus 5.5 讀快取 0.05 倍', priceOf('claude-opus-5-5').crx === 0.05, JSON.stringify(priceOf('claude-opus-5-5')));
+  check('目錄：5.6 兩個系列讀快取 0.05 倍、有單價（不是估計）', ['claude-sonnet-5-6', 'claude-opus-5-6'].every(m => priceOf(m).crx === 0.05 && !priceOf(m).est),
+    JSON.stringify([priceOf('claude-sonnet-5-6'), priceOf('claude-opus-5-6')]));
+  check('目錄：Haiku 5.5 是 0.10／0.50，標示估計（分兩段計價）', priceOf('claude-haiku-5-5').in === 0.1 && priceOf('claude-haiku-5-5').out === 0.5
+    && priceOf('claude-haiku-5-5').est === true && priceOf('claude-haiku-5-5').crx === 0.1, JSON.stringify(priceOf('claude-haiku-5-5')));
+  check('目錄：會先思考的模型（多留輸出空間）含 Haiku 5.5，不含 Haiku 4.5', thinksByDefault('claude-haiku-5-5') && !thinksByDefault('claude-haiku-4-5')
+    && thinksByDefault('claude-sonnet-5-6'), '');
+  // 另外載一份沒有快取的模組：沒有金鑰就走備援清單
+  const backup = await (await import('../netlify/shared/model-catalog.js?backup')).getCatalog('');
+  check('目錄：備援清單三個系列都有、建議 Sonnet，單價帶得出來', backup.source === 'fallback' && backup.models.map(m => m.family).join() === 'sonnet,opus,haiku'
+    && backup.recommended === backup.models[0].id && backup.models.every(m => m.price && m.price.in > 0), JSON.stringify(backup));
   check('目錄：Haiku 4.5 讀快取 0.1 倍', priceOf('claude-haiku-4-5').crx === 0.1, JSON.stringify(priceOf('claude-haiku-4-5')));
   check('目錄：沒列出的新模型用 0.1 倍（寧可估高）', priceOf('claude-sonnet-6').crx === 0.1 && priceOf('claude-sonnet-6').est === true, JSON.stringify(priceOf('claude-sonnet-6')));
   check('目錄：帶日期的版本跟著基本型號', priceOf('claude-sonnet-5-5-20261001').crx === 0.05, JSON.stringify(priceOf('claude-sonnet-5-5-20261001')));
